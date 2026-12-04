@@ -5,10 +5,9 @@ import numpy
 from commonconf import settings
 from psycopg2.extensions import adapt, register_adapter
 from sqlalchemy import create_engine
+from sqlalchemy.engine import URL
 
 from dawgpath_data_pipeline.databases import Database
-
-URL_PATTERN = "postgresql://{username}:{password}@{host}:{port}/{database}"
 
 NUMPY_SCALAR_TYPES = (
     numpy.bool_,
@@ -32,12 +31,14 @@ class Postgres(Database):
 
     def __init__(self):
         echo = getattr(settings, "DB_DEBUG", None) == "True"
-        self.url = URL_PATTERN.format(
+        # URL.create avoids parsing errors when the password has @, /, : etc.
+        self.url = URL.create(
+            "postgresql",
             username=settings.DB_USER,
             password=settings.DB_PASSWORD,
             host=settings.DB_HOST,
-            port=settings.DB_PORT,
-            database=settings.DB_DATABASE
+            port=int(settings.DB_PORT),
+            database=settings.DB_DATABASE,
         )
         self.engine = create_engine(self.url,
                                     echo=echo)
